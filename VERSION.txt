@@ -1,0 +1,1 @@
+v6.0.0 - always-on recursive Spool watcher, .env credential home, duration-aware oversized-video compressor, concurrent Telegram workers, photo album batching, large-first priority, verifier + Sweeper cleanup agents, and persistent cloud session migration.

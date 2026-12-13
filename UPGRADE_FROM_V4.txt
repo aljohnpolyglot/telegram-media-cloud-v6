@@ -1,0 +1,8 @@
+UPGRADE v4 -> v6
+================
+1. Close the running v4 BAT/server.
+2. Extract/copy v6 over the same iPhone_Telegram_Media_Cloud folder.
+3. Keep your existing data folder.
+4. Start iPhone_Telegram_Media.bat.
+
+v6 keeps the v4 iPhone Cache, upgrades the queue schema automatically, creates the recursive Spool watcher, and migrates Telegram credentials/session into D:\TelegramMediaCloud when available.

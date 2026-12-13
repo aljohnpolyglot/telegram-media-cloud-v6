@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Media → Telegram Cloud</title>
+  <link rel="icon" type="image/png" href="/static/media-cloud-logo.png">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <img class="brand-mark" src="/static/media-cloud-logo.png" alt="">
+        <div><h1>Media Cloud</h1><p>iPhone and PC media, safely in Telegram</p></div>
+      </div>
+      <div class="top-status">
+        <span class="status-pill muted" id="iphonePill">iPhone: checking…</span>
+        <span class="status-pill muted" id="diskPill">D: checking…</span>
+        <span class="status-pill muted" id="telegramPill">Telegram: checking…</span>
+      </div>
+    </header>
+
+    <nav class="tabs" aria-label="Main sections">
+      <button class="tab active" data-tab="media" type="button">Browse</button>
+      <button class="tab" data-tab="queue" type="button">Activity <span class="count-badge" id="queueBadge">0</span></button>
+      <button class="tab" data-tab="settings" type="button">Settings</button>
+    </nav>
+
+    <main>
+      <section class="view active" id="view-media">
+        <div class="hero-row">
+          <div>
+            <h2>Media browser</h2>
+            <p class="subtle">Browse the iPhone like a file manager, or bring in media from any Windows drive.</p>
+          </div>
+          <div class="button-row wrap">
+            <button class="btn primary" id="addPcBtn" type="button">＋ Add files</button>
+            <button class="btn ghost" id="addFolderBtn" type="button">＋ Add folder</button>
+            <button class="btn move" id="moveUsbBtn" type="button">⇢ Move from USB / drive</button>
+            <button class="btn scan" id="scanAllBtn" type="button">⚡ Scan whole iPhone</button>
+            <button class="btn ghost hidden" id="stopScanBtn" type="button">Stop scan</button>
+            <button class="btn ghost" id="openExplorerBtn" type="button">Explorer</button>
+            <button class="btn ghost" id="refreshBrowseBtn" type="button">↻</button>
+          </div>
+        </div>
+
+        <div class="drop-zone" id="dropZone">
+          <div class="drop-symbol">⇩</div>
+          <div class="grow">
+            <strong>Drag photos, videos, audio, or folders here</strong>
+            <small>They stream straight into the D: safety spool and join the same queue. Browser drag/drop keeps the original source.</small>
+          </div>
+          <div class="drop-progress hidden" id="dropProgress">
+            <span id="dropProgressText">Adding…</span>
+            <div class="mini-progress"><i id="dropProgressBar"></i></div>
+          </div>
+        </div>
+
+        <div class="safety-strip" id="safeIngestStrip">
+          <div class="safety-icon">✓</div>
+          <div class="grow"><strong>iPhone queue behavior: source → D: → verify → delete source</strong><small>Telegram upload happens afterward. Once an item says <b>Safe on D:</b>, unplugging the iPhone/USB cannot interrupt that item's cloud upload.</small></div>
+        </div>
+
+        <div class="callout warning hidden" id="iphoneHelp">
+          <strong>iPhone is not available.</strong>
+          <span>Unlock it, tap <b>Trust</b> if asked, then reconnect USB. PC/drive drag-and-drop still works.</span>
+        </div>
+
+        <div class="browser-panel">
+          <div class="index-panel" id="indexPanel">
+            <div class="index-copy">
+              <div class="index-title"><strong>⚡ Persistent iPhone index</strong><span class="cache-badge" id="cacheBadge">No full cache yet</span></div>
+              <span id="indexSummary">Scan once, then big-file search, folder sizes, navigation and sorting run from D: cache instead of repeatedly fighting the iPhone.</span>
+              <small id="indexCurrent"></small>
+            </div>
+            <div class="index-actions">
+              <button class="btn scan" id="scanAllInlineBtn" type="button">Scan whole iPhone</button>
+              <button class="btn ghost" id="clearIndexBtn" type="button">Clear metadata cache</button>
+            </div>
+            <div class="index-progress hidden" id="indexProgress"><i id="indexProgressBar"></i></div>
+          </div>
+
+          <div class="browser-nav">
+            <div class="nav-buttons">
+              <button class="icon-btn" id="backBtn" type="button" title="Back">←</button>
+              <button class="icon-btn" id="forwardBtn" type="button" title="Forward">→</button>
+              <button class="icon-btn" id="homeBtn" type="button" title="iPhone media home">⌂</button>
+              <button class="icon-btn" id="upBtn" type="button" title="Up one folder">↑</button>
+            </div>
+            <div class="breadcrumbs" id="breadcrumbs" aria-label="iPhone path"></div>
+            <span class="index-state" id="folderScanStatus">Folder sizes: waiting</span>
+          </div>
+
+          <div class="view-switch" role="group" aria-label="Media view">
+            <button class="view-chip active" id="currentFolderViewBtn" type="button">Current folder</button>
+            <button class="view-chip" id="bigFilesViewBtn" type="button">🔥 Big files</button>
+            <button class="view-chip" id="bigFoldersViewBtn" type="button">📁 Big folders</button>
+          </div>
+
+          <div class="browser-toolbar">
+            <label class="search-box"><span>⌕</span><input id="fileSearch" type="search" placeholder="Search this folder"></label>
+            <button class="toggle-btn" id="deepSearchBtn" type="button" aria-pressed="false">All files below</button>
+            <button class="btn ghost" id="largestBtn" type="button">Largest first</button>
+            <label><span class="field-label">Show</span><select id="typeFilter">
+              <option value="media">All media</option><option value="photo">Photos</option><option value="video">Videos</option><option value="audio">Audio</option>
+            </select></label>
+            <label><span class="field-label">Sort</span><select id="sortBy">
+              <option value="date-desc">Newest first</option><option value="size-desc">Largest first</option><option value="name-asc">Name A–Z</option><option value="date-asc">Oldest first</option>
+            </select></label>
+          </div>
+
+          <div class="folder-summary">
+            <span><b id="folderMediaCount">—</b> <span id="folderMediaUnit">media</span></span>
+            <span><b id="folderMediaSize">—</b> total</span>
+            <span id="deepSearchLabel">Current folder</span>
+          </div>
+
+          <div class="file-head">
+            <label class="check-wrap"><input id="selectAllVisible" type="checkbox"><span></span></label>
+            <span>Preview</span><span>Name</span><span>Type</span><span>Size</span><span>Date</span>
+          </div>
+          <div class="file-list" id="fileList" aria-live="polite"><div class="empty-state">Connecting to iPhone…</div></div>
+          <div class="load-more-wrap"><button class="btn ghost hidden" id="loadMoreBtn" type="button">Load 200 more</button><span id="resultCount" class="subtle"></span></div>
+
+          <div class="selection-bar">
+            <div><strong id="selectionCount">0 selected</strong><span class="subtle" id="selectionSize">0 B</span></div>
+            <div class="button-row wrap">
+              <button class="btn ghost" id="keepSelectedBtn" type="button" disabled>Copy selected → D:</button>
+              <button class="btn move" id="moveSelectedBtn" type="button" disabled>Move selected → D: · free source</button>
+              <button class="btn ghost" id="queueFolderBtn" type="button">Move current folder</button>
+              <button class="btn ghost" id="queueRecursiveBtn" type="button">Move ALL indexed media</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="view" id="view-queue">
+        <div class="hero-row">
+          <div><h2>Activity</h2><p class="subtle">Follow each file from your device to a verified Telegram upload.</p></div>
+          <div class="button-row wrap"><button class="btn blackhole" id="cleanSpoolBtn" type="button">Scan Spool</button><button class="btn primary" id="queueAddPcBtn" type="button">Add files</button><button class="btn ghost" id="refreshQueueBtn" type="button">Refresh</button></div>
+        </div>
+
+        <div class="spool-blackhole">
+          <div class="blackhole-icon">◎</div>
+          <div class="grow">
+            <strong>Spool folder</strong>
+            <small>Place media in <b id="spoolBlackholePath">D:\TelegramMediaCloud\Spool</b>. Finished files upload to Telegram and leave this folder only after delivery is verified. Partial copies are ignored.</small>
+            <span id="spoolScanStatus">Not scanned this session.</span>
+            <span class="agent-inline" id="watcherInlineStatus">Checking for new files…</span>
+          </div>
+          <div class="button-row wrap"><button class="btn blackhole" id="cleanSpoolInlineBtn" type="button">Scan + drain now</button><button class="btn ghost" id="openSpoolQueueBtn" type="button">Open Spool</button></div>
+        </div>
+
+        <div class="usb-banner" id="usbBanner">
+          <span class="usb-dot"></span><div><strong id="usbBannerTitle">Checking queue safety…</strong><small id="usbBannerText">Files still on an external source will appear here.</small></div>
+        </div>
+
+        <div class="metric-grid">
+          <div class="metric"><span>Queue</span><strong id="metricQueue">0</strong></div>
+          <div class="metric"><span>Safe on D:</span><strong id="metricSafe">0</strong><small id="metricSafeBytes">0 B</small></div>
+          <div class="metric"><span>Source freed</span><strong id="metricFreed">0</strong><small id="metricFreedBytes">0 B</small></div>
+          <div class="metric"><span>Telegram done</span><strong id="metricDone">0</strong></div>
+          <div class="metric"><span>Verified kept local</span><strong id="metricRetained">0</strong><small id="metricRetainedBytes">0 B</small></div>
+        </div>
+
+        <div class="pipeline-grid pipeline-grid-agents">
+          <div class="process-card agent-card">
+            <div class="process-head"><div><span class="eyebrow">Spool</span><h3 id="watcherTitle">Watching Spool</h3><p class="subtle" id="watcherMessage">Recursively detects new media without touching the iPhone.</p></div><div class="agent-dot" id="watcherDot"></div></div>
+            <div class="process-meta"><span id="watcherScans">0 scans</span><span id="watcherAdded">0 added</span></div>
+          </div>
+
+          <div class="process-card agent-card">
+            <div class="process-head"><div><span class="eyebrow">Local copy</span><h3 id="ingestFile">Waiting for media</h3><p class="subtle" id="ingestMessage">Queued iPhone/drive files are copied to D: immediately.</p></div><div class="big-percent" id="ingestPct">0%</div></div>
+            <div class="progress-track"><div class="progress-fill" id="ingestProgress"></div></div>
+            <div class="process-meta"><span id="ingestBytes">0 B / 0 B</span><span id="ingestFiles">0 / 0 files</span></div>
+          </div>
+
+          <div class="process-card agent-card">
+            <div class="process-head"><div><span class="eyebrow">Video preparation</span><h3 id="compressFile">Waiting for oversize video</h3><p class="subtle" id="compressMessage">Duration-aware bitrate targeting the Telegram file cap.</p></div><div class="big-percent" id="compressPct">0%</div></div>
+            <div class="progress-track"><div class="progress-fill" id="compressProgress"></div></div>
+            <div class="process-meta"><span id="compressBytes">0 B → 0 B</span><span id="compressStatus">Disabled</span></div>
+          </div>
+
+          <div class="process-card agent-card telegram-agent-card">
+            <div class="process-head"><div><div class="eyebrow-line"><span class="eyebrow">Telegram upload</span><span class="mode-pill" id="currentUploadMode">Media</span></div><h3 id="transferFile">No upload running</h3><p class="subtle" id="transferMessage">Concurrent Telegram workers feed verifier and sweeper agents.</p></div><div class="big-percent" id="transferPct">0%</div></div>
+            <div class="progress-track"><div class="progress-fill" id="transferProgress"></div></div>
+            <div class="process-meta"><span id="transferBytes">0 B / 0 B</span><span id="transferEta">ETA starts with upload</span><span id="transferFiles">0 / 0 files</span></div>
+            <div class="agent-mini-grid"><span id="uploadWorkerState">Uploaders 0/1</span><span id="verifierState">Verifier 0</span><span id="sweeperState">Sweeper 0</span></div>
+            <div class="button-row transfer-actions"><button class="btn primary" id="startUploadBtn" type="button">Start uploading</button><button class="btn ghost hidden" id="stopTransferBtn" type="button">Stop uploads safely</button></div>
+          </div>
+        </div>
+
+        <div class="queue-toolbar">
+          <div class="queue-filters">
+            <button class="chip active" type="button" data-queue-filter="active">Active</button>
+            <button class="chip" type="button" data-queue-filter="safe">Safe on D:</button>
+            <button class="chip" type="button" data-queue-filter="errors">Errors</button>
+            <button class="chip" type="button" data-queue-filter="done">Done</button>
+            <button class="chip" type="button" data-queue-filter="all">All</button>
+          </div>
+          <div class="button-row"><button class="btn ghost small" id="retryErrorsBtn" type="button">Retry errors</button><button class="btn ghost small" id="clearDoneBtn" type="button">Clear done</button></div>
+        </div>
+        <div class="queue-list" id="queueList"><div class="empty-state">Queue is empty. Drag media in or browse the iPhone.</div></div>
+      </section>
+
+      <section class="view" id="view-settings">
+        <div class="hero-row"><div><h2>Settings</h2><p class="subtle">Storage, Telegram rendering, login, and Aljohn Drive.</p></div><button class="btn ghost" id="checkTelegramBtn" type="button">Check Telegram</button></div>
+
+        <div class="settings-grid">
+          <div class="settings-card wide">
+            <div class="step-head"><span class="step-num">D:</span><div><h3>Safety spool</h3><p>USB/iPhone media is made durable here before the source is deleted.</p></div></div>
+            <div class="target-row"><label class="field grow"><span>Spool folder</span><input id="spoolRoot" placeholder="D:\TelegramMediaCloud\Spool"></label><button class="btn ghost align-end" id="openSpoolBtn" type="button">Open</button></div>
+            <div class="storage-meter"><div class="storage-track"><i id="storageBar"></i></div><span id="storageText">Checking D:…</span></div>
+            <label class="switch-row"><input type="checkbox" id="keepSpool"><span><b>Keep staged originals after Telegram upload</b><small>Applies to normal iPhone/drive staging. The separate <b>Sweeper</b> switch controls automatic deletion after cloud verification; when Sweeper is OFF, verified files can remain local without being re-uploaded.</small></span></label>
+            <button class="btn primary" id="saveStorageBtn" type="button">Save storage settings</button>
+          </div>
+
+          <div class="settings-card wide pipeline-settings-card">
+            <div class="step-head"><span class="step-num">⚡</span><div><h3>Transfer pipeline</h3><p>Three uploads can run together by default. Adjust this if your connection needs a different balance.</p></div></div>
+            <div class="settings-control-grid">
+              <label class="switch-row compact"><input type="checkbox" id="autoSpoolWatch"><span><b>Auto-detect new Spool items</b><small>Recursively scan folders/subfolders forever while this app is open.</small></span></label>
+              <label class="field"><span>Scan every</span><div class="suffix-input"><input id="autoWatchSeconds" type="number" min="2" max="3600" step="1" value="5"><em>seconds</em></div></label>
+              <label class="switch-row compact"><input type="checkbox" id="autoStartUpload"><span><b>Auto-start Telegram when new media appears</b><small>Makes Spool a true blackhole: drop it and walk away.</small></span></label>
+              <label class="switch-row compact"><input type="checkbox" id="prioritizeLarge"><span><b>Prioritize large files first</b><small>Applies to ingest, compression candidates, and Telegram scheduling.</small></span></label>
+              <label class="field"><span>Parallel Telegram uploads</span><select id="uploadWorkers"><option value="1">1</option><option value="2">2</option><option value="3">3 · default</option><option value="4">4</option></select></label>
+              <label class="field"><span>Photos per Telegram album</span><select id="photoAlbumSize"><option value="1">1 · send separately</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10" selected>10 · default</option></select></label>
+            </div>
+            <div class="sub-settings">
+              <div>
+                <label class="switch-row compact"><input type="checkbox" id="compressOversize"><span><b>Auto-compress videos that exceed Telegram's file cap</b><small>If OFF, oversize files are marked <b>Skipped</b> and are never deleted. Compression probes actual video length and calculates bitrate from duration instead of blindly shrinking by percentage.</small></span></label>
+              </div>
+              <label class="field"><span>Telegram account cap</span><select id="telegramLimit"><option value="2000">2 GB · standard</option><option value="4000">4 GB · Premium</option></select></label>
+            </div>
+            <div class="sub-settings">
+              <label class="switch-row compact"><input type="checkbox" id="sweeperEnabled"><span><b>Enable Sweeper auto-delete agent</b><small>After Telegram verification, remove the safe local Spool copy and empty folders. OFF = cloud verified but kept locally.</small></span></label>
+              <button class="btn ghost" id="sweepNowBtn" type="button">🧹 Sweep verified files now</button>
+            </div>
+            <div class="sub-settings">
+              <label class="switch-row compact"><input type="checkbox" id="humanVideoFilenames"><span><b>Human-readable Telegram video filenames</b><small>Prefix videos with their recorded date/time while keeping the original Spool filename unchanged.</small></span></label>
+              <label class="switch-row compact"><input type="checkbox" id="recordingCaption"><span><b>Include date/time in Telegram captions</b><small>Show when each photo was taken or video was recorded, including its timezone when known.</small></span></label>
+            </div>
+            <div class="agent-settings-status" id="pipelineStatusText">Loading agent settings…</div>
+            <button class="btn primary" id="savePipelineBtn" type="button">Save pipeline settings</button>
+          </div>
+
+          <div class="settings-card wide">
+            <div class="step-head"><span class="step-num">＋</span><div><h3>How Telegram should send media</h3><p>Not hard-coded as “Send as file” anymore.</p></div></div>
+            <div class="mode-options">
+              <label class="mode-option"><input type="radio" name="uploadMode" value="media"><span><b>Media</b><small>Closest to clicking Telegram + → Media. Photos get gallery previews; Telegram may recompress photos.</small></span></label>
+              <label class="mode-option"><input type="radio" name="uploadMode" value="smart"><span><b>Smart</b><small>Native video/audio previews, but photos stay exact original files.</small></span></label>
+              <label class="mode-option"><input type="radio" name="uploadMode" value="file"><span><b>Original file</b><small>Exact bytes for everything; behaves like Send as File.</small></span></label>
+            </div>
+          </div>
+
+          <div class="settings-card">
+            <div class="step-head"><span class="step-num">.env</span><div><h3>Telegram credentials</h3><p>Persistent across app upgrades in D:\TelegramMediaCloud.</p></div></div>
+            <div class="env-box"><strong id="envStatus">Checking .env…</strong><code id="envPathLabel">D:\TelegramMediaCloud\.env</code><small>Keys: TELEGRAM_API_ID, TELEGRAM_API_HASH, optional TELEGRAM_PHONE. The app also creates a .gitignore beside it.</small></div>
+            <button class="btn ghost" id="openEnvBtn" type="button">Open .env in Notepad</button>
+            <details class="credential-details"><summary>Or save / replace credentials here once</summary>
+              <label class="field"><span>API ID</span><input id="apiId" inputmode="numeric" autocomplete="off" placeholder="12345678"></label>
+              <label class="field"><span>API hash</span><input id="apiHash" type="password" autocomplete="off" placeholder="Paste API hash"></label>
+              <button class="btn primary" id="saveApiBtn" type="button">Save into .env</button>
+            </details>
+          </div>
+
+          <div class="settings-card">
+            <div class="step-head"><span class="step-num">2</span><div><h3>Log in</h3><p>If the .env already has API ID/hash, this is usually the only setup you need: phone → code.</p></div></div>
+            <label class="field"><span>Phone number</span><input id="phoneInput" type="tel" autocomplete="tel" placeholder="+63917…"></label>
+            <button class="btn ghost" id="sendCodeBtn" type="button">Send login code</button>
+            <div class="inline-fields"><label class="field"><span>Login code</span><input id="codeInput" inputmode="numeric" autocomplete="one-time-code" placeholder="12345"></label><button class="btn primary align-end" id="signInBtn" type="button">Sign in</button></div>
+            <div class="hidden" id="passwordBlock"><label class="field"><span>Two-step password</span><input id="passwordInput" type="password" autocomplete="current-password"></label><button class="btn primary" id="passwordBtn" type="button">Continue</button></div>
+            <div class="connection-line" id="telegramLoginStatus">Not checked yet.</div>
+          </div>
+
+          <div class="settings-card wide">
+            <div class="step-head"><span class="step-num">3</span><div><h3>Cloud destination</h3><p>Choose Aljohn Drive or paste its private invite link.</p></div></div>
+            <div class="target-row"><label class="field grow"><span>Chat title or invite link</span><input id="targetInput" value="Aljohn Drive" placeholder="Aljohn Drive"></label><button class="btn primary align-end" id="useTargetBtn" type="button">Use chat</button></div>
+            <div class="dialog-picker"><div class="picker-head"><strong>Matching chats</strong><button class="btn ghost small" id="findDialogsBtn" type="button">Find Aljohn Drive</button></div><div id="dialogList" class="dialog-list"><span class="subtle">Sign in first, then click Find.</span></div></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="drop-overlay hidden" id="dropOverlay"><div><strong>Drop media to add it</strong><span>Copies directly into the D: spool</span></div></div>
+
+  <dialog id="previewDialog" class="preview-dialog">
+    <div class="preview-header"><div><strong id="previewTitle">Preview</strong><span id="previewMeta"></span></div><button class="icon-btn" id="closePreviewBtn" type="button">×</button></div>
+    <div class="preview-stage" id="previewStage"><div class="preview-loading">Preparing preview…</div></div>
+    <div class="preview-progress hidden" id="previewProgress"><span id="previewProgressText">Fetching preview…</span><div class="progress-track"><div class="progress-fill" id="previewProgressBar"></div></div></div>
+    <div class="preview-actions"><button class="btn ghost" id="previewKeepBtn" type="button">Copy to D: · keep source</button><button class="btn move" id="previewMoveBtn" type="button">Move to D: · free iPhone</button></div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>

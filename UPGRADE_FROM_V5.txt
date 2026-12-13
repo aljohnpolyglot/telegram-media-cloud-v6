@@ -1,0 +1,17 @@
+UPGRADE v5 -> v6
+================
+1. Close the v5 BAT/server first.
+2. Extract/copy v6 OVER the same iPhone_Telegram_Media_Cloud app folder.
+3. Keep the existing data folder. v6 migrates any old API ID/hash into D:\TelegramMediaCloud\.env automatically.
+4. v6 also copies the old data\telegram_user.session into D:\TelegramMediaCloud\telegram_user.session if the stable session does not exist yet.
+5. Launch iPhone_Telegram_Media.bat.
+
+New persistent files outside the app folder:
+  D:\TelegramMediaCloud\.env
+  D:\TelegramMediaCloud\.gitignore
+  D:\TelegramMediaCloud\telegram_user.session
+  D:\TelegramMediaCloud\Spool
+  D:\TelegramMediaCloud\Cache
+  D:\TelegramMediaCloud\Work
+
+Do not share .env or telegram_user.session.

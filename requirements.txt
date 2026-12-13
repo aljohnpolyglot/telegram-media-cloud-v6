@@ -1,0 +1,6 @@
+Flask>=3.1,<4
+Telethon>=1.40,<2
+Pillow>=10.4
+pillow-heif>=0.18
+imageio-ffmpeg>=0.5
+hachoir>=3.3

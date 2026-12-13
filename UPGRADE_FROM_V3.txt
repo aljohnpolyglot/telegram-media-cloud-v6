@@ -1,0 +1,8 @@
+UPGRADE v3 -> v6
+================
+1. Close the running v3 BAT/server.
+2. Extract/copy v6 over the same iPhone_Telegram_Media_Cloud folder.
+3. Keep your existing data folder so the queue/login can migrate.
+4. Start iPhone_Telegram_Media.bat.
+
+v6 keeps the persistent iPhone metadata/thumbnail cache under D:\TelegramMediaCloud\Cache, uses D:\TelegramMediaCloud\Spool for safe media staging, and migrates Telegram API credentials/session into the stable D:\TelegramMediaCloud home when possible.
