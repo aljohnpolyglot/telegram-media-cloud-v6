@@ -4,4 +4,4 @@ Windows app for staging media, optionally compressing oversized videos, uploadin
 
 This repository also includes the Codex delivery skill at [`skills/telegram-aljohn-drive/SKILL.md`](skills/telegram-aljohn-drive/SKILL.md).
 
-`.env.example` contains blank placeholders. Keep Telegram credentials, phone numbers, login codes, sessions, runtime databases, queues, and the Python virtual environment local; never commit or send them. Machine-specific Telegram routing details are also kept out of this public repository.
+`.env.example` contains blank placeholders. Keep Telegram credentials, phone numbers, login codes, sessions, runtime databases, queues, and the Python virtual environment out of Git. Transfer credentials only when the user explicitly requests it and the recipient is verified; never transfer session files or login codes. Machine-specific Telegram routing details are also kept out of this public repository.
